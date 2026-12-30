@@ -1,0 +1,27 @@
+package com.portfolio.petclinic.tests;
+
+import com.portfolio.petclinic.utils.DriverFactory;
+import org.openqa.selenium.WebDriver;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+
+/**
+ * Parent class for UI tests: opens a fresh browser before every test
+ * and always closes it afterwards.
+ */
+public abstract class BaseTest {
+
+    protected WebDriver driver;
+
+    @BeforeMethod(alwaysRun = true)
+    public void setUp() {
+        driver = DriverFactory.createDriver();
+    }
+
+    @AfterMethod(alwaysRun = true)
+    public void tearDown() {
+        if (driver != null) {
+            driver.quit();
+        }
+    }
+}

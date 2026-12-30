@@ -1,0 +1,49 @@
+package com.portfolio.petclinic.pages;
+
+import com.portfolio.petclinic.models.Owner;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The "Owner Information" page of a single owner.
+ */
+public class OwnerDetailPage extends BasePage {
+
+    private static final By FULL_NAME = By.cssSelector(".ownerFullName");
+    private static final Pattern OWNER_ID_IN_URL = Pattern.compile("/owners/(\\d+)");
+
+    public OwnerDetailPage(WebDriver driver) {
+        super(driver);
+        // The page first shows an empty name; Angular fills it in once the API has answered.
+        wait.until(d -> !d.findElement(FULL_NAME).getText().isBlank());
+    }
+
+    public Owner readOwner() {
+        String[] fullName = textOf(FULL_NAME).split(" ", 2);
+        Owner owner = new Owner();
+        owner.setFirstName(fullName[0]);
+        owner.setLastName(fullName[1]);
+        owner.setAddress(valueOf("Address"));
+        owner.setCity(valueOf("City"));
+        owner.setTelephone(valueOf("Telephone"));
+        return owner;
+    }
+
+    /**
+     * The owner's id is part of the page address, e.g. .../owners/12
+     */
+    public int getOwnerId() {
+        Matcher matcher = OWNER_ID_IN_URL.matcher(driver.getCurrentUrl());
+        if (!matcher.find()) {
+            throw new IllegalStateException("No owner id in URL: " + driver.getCurrentUrl());
+        }
+        return Integer.parseInt(matcher.group(1));
+    }
+
+    private String valueOf(String label) {
+        return textOf(By.xpath("//th[normalize-space()='" + label + "']/following-sibling::td"));
+    }
+}

@@ -1,0 +1,95 @@
+package com.portfolio.petclinic.api;
+
+import com.portfolio.petclinic.config.ConfigReader;
+import com.portfolio.petclinic.models.Owner;
+import io.restassured.RestAssured;
+import io.restassured.builder.RequestSpecBuilder;
+import io.restassured.http.ContentType;
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static io.restassured.RestAssured.given;
+
+/**
+ * Talks to the PetClinic REST API (the "owners" endpoints).
+ * Methods ending in "Raw" return the plain response so a test can check any status code.
+ */
+public class OwnerApi {
+
+    private final RequestSpecification spec;
+
+    public OwnerApi() {
+        // If a check fails, print the full request and response to help find out why.
+        RestAssured.enableLoggingOfRequestAndResponseIfValidationFails();
+
+        spec = new RequestSpecBuilder()
+                .setBaseUri(ConfigReader.get("api.base.url"))
+                .setBasePath(ConfigReader.get("api.base.path"))
+                .setContentType(ContentType.JSON)
+                .setAccept(ContentType.JSON)
+                .build();
+    }
+
+    /** Creates an owner. Fails if the API does not answer 201 Created. */
+    public Owner createOwner(Owner owner) {
+        return given().spec(spec)
+                .body(owner)
+                .when().post("/owners")
+                .then().statusCode(201)
+                .extract().as(Owner.class);
+    }
+
+    public Response createOwnerRaw(Owner owner) {
+        return given().spec(spec)
+                .body(owner)
+                .when().post("/owners");
+    }
+
+    /** Reads one owner. Fails if the API does not answer 200 OK. */
+    public Owner getOwner(int id) {
+        return given().spec(spec)
+                .when().get("/owners/{id}", id)
+                .then().statusCode(200)
+                .extract().as(Owner.class);
+    }
+
+    public Response getOwnerRaw(int id) {
+        return given().spec(spec)
+                .when().get("/owners/{id}", id);
+    }
+
+    /**
+     * Finds owners whose last name starts with the given text.
+     * The API answers 404 when nothing matches; here that becomes an empty list.
+     */
+    public List<Owner> findByLastName(String lastName) {
+        Response response = given().spec(spec)
+                .queryParam("lastName", lastName)
+                .when().get("/owners");
+
+        if (response.statusCode() == 404) {
+            return List.of();
+        }
+        response.then().statusCode(200);
+        return Arrays.asList(response.as(Owner[].class));
+    }
+
+    /** Deletes one owner. Fails if the API does not answer 204 No Content. */
+    public void deleteOwner(int id) {
+        given().spec(spec)
+                .when().delete("/owners/{id}", id)
+                .then().statusCode(204);
+    }
+
+    /** Test clean-up: deletes the owner(s) with exactly this last name. */
+    public void deleteOwnersByLastName(String lastName) {
+        for (Owner owner : findByLastName(lastName)) {
+            if (lastName.equals(owner.getLastName())) {
+                deleteOwner(owner.getId());
+            }
+        }
+    }
+}
