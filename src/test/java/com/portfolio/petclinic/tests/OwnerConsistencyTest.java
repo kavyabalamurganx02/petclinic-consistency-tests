@@ -5,7 +5,9 @@ import com.portfolio.petclinic.db.OwnerDb;
 import com.portfolio.petclinic.models.Owner;
 import com.portfolio.petclinic.pages.OwnerAddPage;
 import com.portfolio.petclinic.pages.OwnerDetailPage;
+import com.portfolio.petclinic.pages.OwnerListPage;
 import com.portfolio.petclinic.utils.TestDataFactory;
+import org.assertj.core.api.SoftAssertions;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
@@ -15,8 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * UI versus API versus database: an owner created or changed on the screen must have
- * the same values in all three layers.
+ * The headline of this project. UI versus API versus database: whatever happens to an owner
+ * in one layer must look the same in the other two.
  */
 public class OwnerConsistencyTest extends BaseTest {
 
@@ -24,10 +26,7 @@ public class OwnerConsistencyTest extends BaseTest {
     private final OwnerDb ownerDb = new OwnerDb();
     private final List<String> usedLastNames = new ArrayList<>();
 
-    /**
-     * The UI creates the owner, so the API is used to remove it again afterwards.
-     * An update can change the last name, so both the old and the new one are cleaned up.
-     */
+    /** An update can change the last name, so every name a test used is cleaned up. */
     @AfterMethod(alwaysRun = true)
     public void deleteTestOwners() {
         usedLastNames.forEach(ownerApi::deleteOwnersByLastName);
@@ -35,32 +34,55 @@ public class OwnerConsistencyTest extends BaseTest {
     }
 
     @Test
-    public void ownerCreatedInUiIsTheSameInUiApiAndDatabase() {
-        Owner owner = newTestOwner();
+    public void ownerCreatedInUiIsIdenticalInApiAndDatabase() {
+        Owner input = newTestOwner();
 
         OwnerDetailPage detailPage = new OwnerAddPage(driver).open()
-                .addOwner(owner)
-                .openOwner(owner.getLastName());
+                .addOwner(input)
+                .openOwner(input.getLastName());
 
-        assertAllLayersHold(owner, detailPage);
+        assertAllLayersAgree(input, detailPage);
     }
 
     @Test
-    public void ownerUpdatedInUiIsTheSameInUiApiAndDatabase() {
+    public void ownerCreatedInApiIsIdenticalInUiAndDatabase() {
+        Owner input = newTestOwner();
+
+        int id = ownerApi.createOwner(input).getId();
+
+        assertAllLayersAgree(input, OwnerDetailPage.open(driver, id));
+    }
+
+    @Test
+    public void ownerDeletedInApiDisappearsFromUiAndDatabase() {
+        Owner created = ownerApi.createOwner(newTestOwner());
+        // Before: the owner is there. Without this check the test could pass for the wrong reason.
+        assertThat(OwnerListPage.open(driver).hasOwner(created.getLastName()))
+                .as("Owner in the UI list before the delete").isTrue();
+        assertThat(ownerDb.findById(created.getId())).as("Database row before the delete").isPresent();
+
+        ownerApi.deleteOwner(created.getId());
+
+        SoftAssertions.assertSoftly(softly -> {
+            softly.assertThat(OwnerListPage.open(driver).hasOwner(created.getLastName()))
+                    .as("Owner in the UI list after the delete").isFalse();
+            softly.assertThat(ownerDb.findById(created.getId()))
+                    .as("Database row after the delete").isEmpty();
+        });
+    }
+
+    @Test
+    public void ownerRenamedInUiIsIdenticalInApiAndDatabase() {
         Owner original = newTestOwner();
         Owner changed = newTestOwner();
         changed.setAddress("77 Updated Avenue");
         changed.setCity("Changetown");   // every test owner has the same city, so pick another one
+        int id = ownerApi.createOwner(original).getId();
 
-        OwnerDetailPage detailPage = new OwnerAddPage(driver).open()
-                .addOwner(original)
-                .openOwner(original.getLastName());
-        int idBefore = detailPage.getOwnerId();
+        OwnerDetailPage detailPage = OwnerDetailPage.open(driver, id).editOwner().updateOwner(changed);
 
-        detailPage = detailPage.editOwner().updateOwner(changed);
-
-        assertThat(detailPage.getOwnerId()).as("Owner id after the update").isEqualTo(idBefore);
-        assertAllLayersHold(changed, detailPage);
+        assertThat(detailPage.getOwnerId()).as("Owner id after the update").isEqualTo(id);
+        assertAllLayersAgree(changed, detailPage);
         assertThat(ownerDb.findByLastName(original.getLastName()))
                 .as("Database rows that still have the old last name").isEmpty();
     }
@@ -72,18 +94,27 @@ public class OwnerConsistencyTest extends BaseTest {
         return owner;
     }
 
-    /** Checks that the detail page, the API and the database all show the expected values. */
-    private void assertAllLayersHold(Owner expected, OwnerDetailPage detailPage) {
-        Owner inUi = detailPage.readOwner();
+    /** Reads the owner shown on the detail page from the API and the database too, and compares all. */
+    private void assertAllLayersAgree(Owner input, OwnerDetailPage detailPage) {
         int id = detailPage.getOwnerId();
+        Owner inUi = detailPage.readOwner();
         inUi.setId(id);   // the page shows the id only in its address, not in the table
+        Owner inApi = ownerApi.getOwner(id);
+        Owner inDatabase = ownerDb.findById(id).orElse(null);   // null makes the checks below fail
+        input.setId(id);  // the input has no id of its own; the app chose it
 
-        // First make sure the UI shows what was typed; then the other layers must match the UI.
-        assertThat(inUi).as("UI compared with the typed values")
-                .usingRecursiveComparison().ignoringFields("id").isEqualTo(expected);
-        assertThat(ownerApi.getOwner(id)).as("API compared with UI")
-                .usingRecursiveComparison().isEqualTo(inUi);
-        assertThat(ownerDb.findById(id)).as("Database row with id %d", id)
-                .get().usingRecursiveComparison().isEqualTo(inUi);
+        // Soft assertions run every check before failing, so one run lists every mismatch.
+        SoftAssertions.assertSoftly(softly -> {
+            compare(softly, "UI vs input", inUi, input);
+            compare(softly, "API vs input", inApi, input);
+            compare(softly, "Database vs input", inDatabase, input);
+            compare(softly, "UI vs API", inUi, inApi);
+            compare(softly, "API vs Database", inApi, inDatabase);
+            compare(softly, "UI vs Database", inUi, inDatabase);
+        });
+    }
+
+    private void compare(SoftAssertions softly, String pair, Owner actual, Owner expected) {
+        softly.assertThat(actual).as(pair).usingRecursiveComparison().isEqualTo(expected);
     }
 }

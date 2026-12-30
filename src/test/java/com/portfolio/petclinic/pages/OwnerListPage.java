@@ -1,9 +1,11 @@
 package com.portfolio.petclinic.pages;
 
+import com.portfolio.petclinic.config.ConfigReader;
 import com.portfolio.petclinic.models.Owner;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.Quotes;
 
 import java.util.List;
 
@@ -18,6 +20,17 @@ public class OwnerListPage extends BasePage {
         super(driver);
         // The table only exists on this page, so seeing it means the list has loaded.
         waitForVisible(OWNERS_TABLE);
+    }
+
+    /** Goes straight to the list of all owners. */
+    public static OwnerListPage open(WebDriver driver) {
+        driver.get(ConfigReader.get("ui.base.url") + "/owners");
+        return new OwnerListPage(driver);
+    }
+
+    /** Looks at the loaded table once. All rows appear together, so no extra wait is needed. */
+    public boolean hasOwner(String lastName) {
+        return !driver.findElements(rowOf(lastName)).isEmpty();
     }
 
     /**
@@ -46,8 +59,9 @@ public class OwnerListPage extends BasePage {
         return By.xpath(rowXpath(lastName));
     }
 
+    /** Quotes.escape keeps the XPath valid when a name contains an apostrophe, e.g. O'Neil. */
     private String rowXpath(String lastName) {
         return "//div[@id='ownersTable']//tbody/tr"
-                + "[td[contains(@class,'ownerFullName')]/a[contains(normalize-space(.),'" + lastName + "')]]";
+                + "[td[contains(@class,'ownerFullName')]/a[contains(normalize-space(.)," + Quotes.escape(lastName) + ")]]";
     }
 }

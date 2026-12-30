@@ -1,5 +1,6 @@
 package com.portfolio.petclinic.pages;
 
+import com.portfolio.petclinic.config.ConfigReader;
 import com.portfolio.petclinic.models.Owner;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
@@ -20,6 +21,12 @@ public class OwnerDetailPage extends BasePage {
         super(driver);
         // The page first shows an empty name; Angular fills it in once the API has answered.
         wait.until(d -> !d.findElement(FULL_NAME).getText().isBlank());
+    }
+
+    /** Goes straight to the page of the owner with this id. */
+    public static OwnerDetailPage open(WebDriver driver, int id) {
+        driver.get(ConfigReader.get("ui.base.url") + "/owners/" + id);
+        return new OwnerDetailPage(driver);
     }
 
     public Owner readOwner() {
