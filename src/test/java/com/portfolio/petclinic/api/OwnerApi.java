@@ -77,6 +77,17 @@ public class OwnerApi {
         return Arrays.asList(response.as(Owner[].class));
     }
 
+    /** Replaces an owner's values. Fails if the API does not answer 204 No Content. */
+    public void updateOwner(int id, Owner owner) {
+        updateOwnerRaw(id, owner).then().statusCode(204);
+    }
+
+    public Response updateOwnerRaw(int id, Owner owner) {
+        return given().spec(spec)
+                .body(owner)
+                .when().put("/owners/{id}", id);
+    }
+
     /** Deletes one owner. Fails if the API does not answer 204 No Content. */
     public void deleteOwner(int id) {
         given().spec(spec)

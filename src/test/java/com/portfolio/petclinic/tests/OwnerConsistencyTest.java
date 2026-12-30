@@ -5,6 +5,7 @@ import com.portfolio.petclinic.db.OwnerDb;
 import com.portfolio.petclinic.models.Owner;
 import com.portfolio.petclinic.pages.OwnerAddPage;
 import com.portfolio.petclinic.pages.OwnerDetailPage;
+import com.portfolio.petclinic.pages.OwnerEditPage;
 import com.portfolio.petclinic.pages.OwnerListPage;
 import com.portfolio.petclinic.utils.TestDataFactory;
 import org.assertj.core.api.SoftAssertions;
@@ -72,6 +73,33 @@ public class OwnerConsistencyTest extends BaseTest {
     }
 
     @Test
+    public void ownerEditedInUiIsUpdatedInApiAndDatabase() {
+        Owner original = newTestOwner();
+        int id = ownerApi.createOwner(original).getId();
+        Owner changed = withNewContactDetails(original);
+
+        OwnerDetailPage detailPage = OwnerEditPage.open(driver, id).updateOwner(changed);
+
+        assertThat(detailPage.getOwnerId()).as("Owner id after the update").isEqualTo(id);
+        assertAllLayersAgree(changed, detailPage);
+        assertThat(ownerDb.findByLastName(original.getLastName()))
+                .as("Rows with this last name: an update must not add a second one").hasSize(1);
+    }
+
+    @Test
+    public void ownerEditedInApiIsShownInUiAndDatabase() {
+        Owner original = newTestOwner();
+        int id = ownerApi.createOwner(original).getId();
+        Owner changed = withNewContactDetails(original);
+
+        ownerApi.updateOwner(id, changed);
+
+        assertAllLayersAgree(changed, OwnerDetailPage.open(driver, id));
+        assertThat(ownerDb.findByLastName(original.getLastName()))
+                .as("Rows with this last name: an update must not add a second one").hasSize(1);
+    }
+
+    @Test
     public void ownerRenamedInUiIsIdenticalInApiAndDatabase() {
         Owner original = newTestOwner();
         Owner changed = newTestOwner();
@@ -92,6 +120,12 @@ public class OwnerConsistencyTest extends BaseTest {
         Owner owner = TestDataFactory.randomOwner();
         usedLastNames.add(owner.getLastName());
         return owner;
+    }
+
+    /** The same person with a new address, city and telephone number. */
+    private Owner withNewContactDetails(Owner owner) {
+        return new Owner(owner.getFirstName(), owner.getLastName(),
+                "77 Updated Avenue", "Changetown", TestDataFactory.randomOwner().getTelephone());
     }
 
     /** Reads the owner shown on the detail page from the API and the database too, and compares all. */

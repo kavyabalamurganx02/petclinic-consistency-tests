@@ -1,5 +1,6 @@
 package com.portfolio.petclinic.pages;
 
+import com.portfolio.petclinic.config.ConfigReader;
 import com.portfolio.petclinic.models.Owner;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
@@ -23,6 +24,12 @@ public class OwnerEditPage extends BasePage {
         // The form is empty at first; Angular fills it in once the API has answered.
         // Typing before that would be overwritten by the loaded values.
         wait.until(d -> !d.findElement(FIRST_NAME).getDomProperty("value").isBlank());
+    }
+
+    /** Goes straight to the edit form of the owner with this id. */
+    public static OwnerEditPage open(WebDriver driver, int id) {
+        driver.get(ConfigReader.get("ui.base.url") + "/owners/" + id + "/edit");
+        return new OwnerEditPage(driver);
     }
 
     /**

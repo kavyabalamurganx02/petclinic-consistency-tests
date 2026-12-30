@@ -68,6 +68,25 @@ public class OwnerApiTest {
     }
 
     @Test
+    public void updatingAnUnknownOwnerReturns404() {
+        assertThat(ownerApi.updateOwnerRaw(999_999, TestDataFactory.randomOwner()).statusCode())
+                .isEqualTo(404);
+    }
+
+    @Test
+    public void invalidUpdateIsRejectedAndChangesNothing() {
+        Owner created = ownerApi.createOwner(TestDataFactory.randomOwner());
+        createdOwnerIds.add(created.getId());
+        Owner invalid = TestDataFactory.randomOwner();
+        invalid.setTelephone("12345");   // the API accepts exactly 10 digits
+
+        int status = ownerApi.updateOwnerRaw(created.getId(), invalid).statusCode();
+
+        assertThat(status).isEqualTo(400);
+        assertThat(ownerApi.getOwner(created.getId())).usingRecursiveComparison().isEqualTo(created);
+    }
+
+    @Test
     public void unknownOwnerIdReturns404() {
         assertThat(ownerApi.getOwnerRaw(999_999).statusCode()).isEqualTo(404);
     }
