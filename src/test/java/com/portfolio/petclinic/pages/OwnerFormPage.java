@@ -1,0 +1,69 @@
+package com.portfolio.petclinic.pages;
+
+import com.portfolio.petclinic.models.Owner;
+import org.openqa.selenium.By;
+import org.openqa.selenium.Keys;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+
+/**
+ * What the "New Owner" and "Edit Owner" forms have in common: the same fields, the same
+ * error messages and one submit button that is disabled while the form is invalid.
+ * Field ids are the same as in the page: firstName, lastName, address, city, telephone.
+ */
+public abstract class OwnerFormPage extends BasePage {
+
+    protected static final By FIRST_NAME = By.id("firstName");
+    private static final By LAST_NAME = By.id("lastName");
+    private static final By ADDRESS = By.id("address");
+    private static final By CITY = By.id("city");
+    private static final By TELEPHONE = By.id("telephone");
+    protected static final By SUBMIT_BUTTON = By.cssSelector("button[type='submit']");
+
+    protected OwnerFormPage(WebDriver driver) {
+        super(driver);
+    }
+
+    /** Fills all fields but does not save. */
+    public void fillForm(Owner owner) {
+        type(FIRST_NAME, owner.getFirstName());
+        type(LAST_NAME, owner.getLastName());
+        type(ADDRESS, owner.getAddress());
+        type(CITY, owner.getCity());
+        type(TELEPHONE, owner.getTelephone());
+    }
+
+    /** Replaces the text of one field. */
+    public void replaceField(String fieldId, String text) {
+        type(By.id(fieldId), text);
+    }
+
+    /** Empties one field the way a user does: type something, then delete it again. */
+    public void emptyField(String fieldId) {
+        type(By.id(fieldId), "x" + Keys.BACK_SPACE);
+    }
+
+    /** Enter is the other way to submit a form, so a disabled button alone proves too little. */
+    public void pressEnterIn(String fieldId) {
+        waitForVisible(By.id(fieldId)).sendKeys(Keys.ENTER);
+    }
+
+    /** The error message under one field. Fails if no message appears. */
+    public String errorOf(String fieldId) {
+        return textOf(errorLocator(fieldId));
+    }
+
+    public boolean isSubmitEnabled() {
+        return waitForVisible(SUBMIT_BUTTON).isEnabled();
+    }
+
+    /** Waits until the app accepts the form: no error under the field and a usable button. */
+    public void waitUntilAccepted(String fieldId) {
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(errorLocator(fieldId)));
+        wait.until(ExpectedConditions.elementToBeClickable(SUBMIT_BUTTON));
+    }
+
+    private By errorLocator(String fieldId) {
+        return By.cssSelector("#" + fieldId + " ~ .invalid-feedback");
+    }
+}

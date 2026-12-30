@@ -29,8 +29,14 @@ public class OwnerDetailPage extends BasePage {
         return new OwnerDetailPage(driver);
     }
 
+    /** First and last name exactly as shown. */
+    public String getFullName() {
+        return textOf(FULL_NAME);
+    }
+
+    /** Splits the name at the first space, so it only works for first names without a space. */
     public Owner readOwner() {
-        String[] fullName = textOf(FULL_NAME).split(" ", 2);
+        String[] fullName = getFullName().split(" ", 2);
         Owner owner = new Owner();
         owner.setFirstName(fullName[0]);
         owner.setLastName(fullName[1]);

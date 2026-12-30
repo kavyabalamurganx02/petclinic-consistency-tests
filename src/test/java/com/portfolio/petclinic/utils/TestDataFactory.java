@@ -27,7 +27,8 @@ public final class TestDataFactory {
                 randomDigits(10));
     }
 
-    private static String randomLetters(int length) {
+    /** Text of exactly this many letters, e.g. to test a length limit. */
+    public static String randomLetters(int length) {
         StringBuilder text = new StringBuilder(length);
         for (int i = 0; i < length; i++) {
             text.append((char) ('a' + ThreadLocalRandom.current().nextInt(26)));
@@ -35,7 +36,8 @@ public final class TestDataFactory {
         return text.toString();
     }
 
-    private static String randomDigits(int length) {
+    /** Text of exactly this many digits. */
+    public static String randomDigits(int length) {
         StringBuilder text = new StringBuilder(length);
         for (int i = 0; i < length; i++) {
             text.append((char) ('0' + ThreadLocalRandom.current().nextInt(10)));

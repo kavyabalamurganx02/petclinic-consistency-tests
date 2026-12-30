@@ -10,6 +10,7 @@ import com.portfolio.petclinic.pages.OwnerListPage;
 import com.portfolio.petclinic.utils.TestDataFactory;
 import org.assertj.core.api.SoftAssertions;
 import org.testng.annotations.AfterMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.util.ArrayList;
@@ -113,6 +114,34 @@ public class OwnerConsistencyTest extends BaseTest {
         assertAllLayersAgree(changed, detailPage);
         assertThat(ownerDb.findByLastName(original.getLastName()))
                 .as("Database rows that still have the old last name").isEmpty();
+    }
+
+    @DataProvider
+    public Object[][] specialNames() {
+        String unique = TestDataFactory.randomLetters(8);
+        return new Object[][]{
+                {"José", "Muñoz" + unique},           // accents: is UTF-8 handled everywhere?
+                {"Mary Ann", unique + " Jr."},        // spaces and a period
+                {"D'Arcy", "O'Neil-" + unique},       // apostrophes: a classic for broken SQL
+        };
+    }
+
+    /** The UI shows both names as one text, so that text is compared, not the separate names. */
+    @Test(dataProvider = "specialNames")
+    public void specialCharactersInNamesSurviveAllLayers(String firstName, String lastName) {
+        Owner input = newTestOwner();
+        input.setFirstName(firstName);
+        input.setLastName(lastName);
+        usedLastNames.add(lastName);
+
+        OwnerDetailPage detailPage = new OwnerAddPage(driver).open().addOwner(input).openOwner(lastName);
+        input.setId(detailPage.getOwnerId());
+
+        SoftAssertions.assertSoftly(softly -> {
+            softly.assertThat(detailPage.getFullName()).as("UI vs input").isEqualTo(firstName + " " + lastName);
+            compare(softly, "API vs input", ownerApi.getOwner(input.getId()), input);
+            compare(softly, "Database vs input", ownerDb.findById(input.getId()).orElse(null), input);
+        });
     }
 
     /** Makes a random owner and remembers its last name, so the clean-up can find it. */
