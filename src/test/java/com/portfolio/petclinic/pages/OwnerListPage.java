@@ -2,6 +2,7 @@ package com.portfolio.petclinic.pages;
 
 import com.portfolio.petclinic.config.ConfigReader;
 import com.portfolio.petclinic.models.Owner;
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
@@ -29,12 +30,14 @@ public class OwnerListPage extends BasePage {
     }
 
     /** Goes straight to the list of all owners. */
+    @Step("UI: open the owner list")
     public static OwnerListPage open(WebDriver driver) {
         driver.get(ConfigReader.get("ui.base.url") + "/owners");
         return new OwnerListPage(driver);
     }
 
     /** Types into the search box and presses "Find Owner". The result arrives a moment later. */
+    @Step("UI: search for \"{text}\"")
     public OwnerListPage search(String text) {
         type(SEARCH_FIELD, text);
         click(FIND_OWNER_BUTTON);
@@ -46,6 +49,7 @@ public class OwnerListPage extends BasePage {
      * their full names. Our test owners have no space in the first name, so " " + text marks
      * the start of the last name.
      */
+    @Step("UI: wait for owners named \"{lastNameStart}...\"")
     public List<String> waitForNamesStartingWith(String lastNameStart) {
         // Angular may replace the rows while they are being read; then simply read them again.
         return wait.ignoring(StaleElementReferenceException.class).until(d -> {
@@ -57,11 +61,13 @@ public class OwnerListPage extends BasePage {
     }
 
     /** The "No owners with LastName starting with ..." text. Fails if it does not appear. */
+    @Step("UI: read the \"No owners\" message")
     public String getNoOwnersMessage() {
         return textOf(NO_OWNERS_MESSAGE);
     }
 
     /** Looks at the loaded table once. All rows appear together, so no extra wait is needed. */
+    @Step("UI: is \"{lastName}\" in the list?")
     public boolean hasOwner(String lastName) {
         return !driver.findElements(rowOf(lastName)).isEmpty();
     }
@@ -69,6 +75,7 @@ public class OwnerListPage extends BasePage {
     /**
      * Reads the table row of the owner with this last name (our test data has unique last names).
      */
+    @Step("UI: read the table row of \"{lastName}\"")
     public Owner readOwnerRow(String lastName) {
         WebElement row = waitForVisible(rowOf(lastName));
         List<WebElement> cells = row.findElements(By.xpath("./td"));
@@ -83,6 +90,7 @@ public class OwnerListPage extends BasePage {
         return owner;
     }
 
+    @Step("UI: open the owner \"{lastName}\"")
     public OwnerDetailPage openOwner(String lastName) {
         click(By.xpath(rowXpath(lastName) + "/td[contains(@class,'ownerFullName')]/a"));
         return new OwnerDetailPage(driver);

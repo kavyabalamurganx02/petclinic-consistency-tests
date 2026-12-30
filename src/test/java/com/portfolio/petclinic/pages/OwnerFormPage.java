@@ -1,6 +1,7 @@
 package com.portfolio.petclinic.pages;
 
 import com.portfolio.petclinic.models.Owner;
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
@@ -25,6 +26,7 @@ public abstract class OwnerFormPage extends BasePage {
     }
 
     /** Fills all fields but does not save. */
+    @Step("UI: fill the owner form")
     public void fillForm(Owner owner) {
         type(FIRST_NAME, owner.getFirstName());
         type(LAST_NAME, owner.getLastName());
@@ -34,35 +36,42 @@ public abstract class OwnerFormPage extends BasePage {
     }
 
     /** Replaces the text of one field. */
+    @Step("UI: type \"{text}\" into {fieldId}")
     public void replaceField(String fieldId, String text) {
         type(By.id(fieldId), text);
     }
 
     /** The text a field holds right now. */
+    @Step("UI: read the text in {fieldId}")
     public String valueOf(String fieldId) {
         return waitForVisible(By.id(fieldId)).getDomProperty("value");
     }
 
     /** Empties one field the way a user does: type something, then delete it again. */
+    @Step("UI: empty {fieldId}")
     public void emptyField(String fieldId) {
         type(By.id(fieldId), "x" + Keys.BACK_SPACE);
     }
 
     /** Enter is the other way to submit a form, so a disabled button alone proves too little. */
+    @Step("UI: press Enter in {fieldId}")
     public void pressEnterIn(String fieldId) {
         waitForVisible(By.id(fieldId)).sendKeys(Keys.ENTER);
     }
 
     /** The error message under one field. Fails if no message appears. */
+    @Step("UI: read the error message of {fieldId}")
     public String errorOf(String fieldId) {
         return textOf(errorLocator(fieldId));
     }
 
+    @Step("UI: is the submit button enabled?")
     public boolean isSubmitEnabled() {
         return waitForVisible(SUBMIT_BUTTON).isEnabled();
     }
 
     /** Waits until the app accepts the form: no error under the field and a usable button. */
+    @Step("UI: wait until the form accepts {fieldId}")
     public void waitUntilAccepted(String fieldId) {
         wait.until(ExpectedConditions.invisibilityOfElementLocated(errorLocator(fieldId)));
         wait.until(ExpectedConditions.elementToBeClickable(SUBMIT_BUTTON));

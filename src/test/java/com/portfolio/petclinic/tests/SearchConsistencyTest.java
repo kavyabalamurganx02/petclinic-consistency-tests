@@ -5,6 +5,8 @@ import com.portfolio.petclinic.db.OwnerDb;
 import com.portfolio.petclinic.models.Owner;
 import com.portfolio.petclinic.pages.OwnerListPage;
 import com.portfolio.petclinic.utils.TestDataFactory;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
@@ -16,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The same search in three places: the UI search box, the API and SQL must find the same owners.
  */
+@Feature("Consistency")
+@Story("Search finds the same owners everywhere")
 public class SearchConsistencyTest extends BaseTest {
 
     private final OwnerApi ownerApi = new OwnerApi();

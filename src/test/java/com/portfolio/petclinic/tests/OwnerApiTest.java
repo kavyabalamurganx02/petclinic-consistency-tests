@@ -3,6 +3,8 @@ package com.portfolio.petclinic.tests;
 import com.portfolio.petclinic.api.OwnerApi;
 import com.portfolio.petclinic.models.Owner;
 import com.portfolio.petclinic.utils.TestDataFactory;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
@@ -14,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * API-only checks. No browser is needed, so this class does not extend BaseTest.
  */
+@Feature("Owners in one layer")
+@Story("API")
 public class OwnerApiTest {
 
     private final OwnerApi ownerApi = new OwnerApi();

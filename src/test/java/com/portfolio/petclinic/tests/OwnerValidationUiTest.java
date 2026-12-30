@@ -8,6 +8,8 @@ import com.portfolio.petclinic.pages.OwnerEditPage;
 import com.portfolio.petclinic.pages.OwnerFormPage;
 import com.portfolio.petclinic.utils.FieldCase;
 import com.portfolio.petclinic.utils.TestDataFactory;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -20,6 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * UI validation of the owner forms: wrong input shows the right message, blocks saving
  * and never reaches the database.
  */
+@Feature("Validation")
+@Story("UI form rules")
 public class OwnerValidationUiTest extends BaseTest {
 
     private static final String LETTERS_ONLY =

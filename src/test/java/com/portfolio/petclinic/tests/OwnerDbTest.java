@@ -4,6 +4,8 @@ import com.portfolio.petclinic.api.OwnerApi;
 import com.portfolio.petclinic.db.OwnerDb;
 import com.portfolio.petclinic.models.Owner;
 import com.portfolio.petclinic.utils.TestDataFactory;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
@@ -16,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * API versus database: the API creates or deletes an owner, then plain SQL shows what the
  * database really holds. No browser is needed, so this class does not extend BaseTest.
  */
+@Feature("Consistency")
+@Story("API and database agree")
 public class OwnerDbTest {
 
     private final OwnerApi ownerApi = new OwnerApi();

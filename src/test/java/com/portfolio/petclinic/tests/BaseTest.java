@@ -13,6 +13,11 @@ public abstract class BaseTest {
 
     protected WebDriver driver;
 
+    /** For the TestListener, which needs the browser to take a screenshot. */
+    public WebDriver getDriver() {
+        return driver;
+    }
+
     @BeforeMethod(alwaysRun = true)
     public void setUp() {
         driver = DriverFactory.createDriver();

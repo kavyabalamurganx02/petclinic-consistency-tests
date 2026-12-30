@@ -8,6 +8,8 @@ import com.portfolio.petclinic.pages.OwnerDetailPage;
 import com.portfolio.petclinic.pages.OwnerEditPage;
 import com.portfolio.petclinic.pages.OwnerListPage;
 import com.portfolio.petclinic.utils.TestDataFactory;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.assertj.core.api.SoftAssertions;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.DataProvider;
@@ -22,6 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The headline of this project. UI versus API versus database: whatever happens to an owner
  * in one layer must look the same in the other two.
  */
+@Feature("Consistency")
+@Story("UI, API and database agree")
 public class OwnerConsistencyTest extends BaseTest {
 
     private final OwnerApi ownerApi = new OwnerApi();

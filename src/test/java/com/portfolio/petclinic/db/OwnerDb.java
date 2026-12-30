@@ -1,6 +1,7 @@
 package com.portfolio.petclinic.db;
 
 import com.portfolio.petclinic.models.Owner;
+import io.qameta.allure.Step;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -21,21 +22,25 @@ public class OwnerDb {
             "SELECT id, first_name, last_name, address, city, telephone FROM owners";
 
     /** Reads one owner row by its id. Empty if the table has no such row. */
+    @Step("Database: read owner {id}")
     public Optional<Owner> findById(int id) {
         return queryOwners(SELECT_OWNERS + " WHERE id = ?", id).stream().findFirst();
     }
 
     /** Reads the owner rows whose last name is exactly this text. */
+    @Step("Database: find owners by last name \"{lastName}\"")
     public List<Owner> findByLastName(String lastName) {
         return queryOwners(SELECT_OWNERS + " WHERE last_name = ? ORDER BY id", lastName);
     }
 
     /** Reads the owner rows whose last name starts with this text (letters only, no % or _). */
+    @Step("Database: find owners whose last name starts with \"{prefix}\"")
     public List<Owner> findByLastNameStartingWith(String prefix) {
         return queryOwners(SELECT_OWNERS + " WHERE last_name LIKE ? ORDER BY id", prefix + "%");
     }
 
     /** Counts all rows in the owners table. */
+    @Step("Database: count all owners")
     public int countAll() {
         try (Connection connection = DbConnection.open();
              PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM owners");

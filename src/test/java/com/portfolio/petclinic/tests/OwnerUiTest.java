@@ -6,6 +6,8 @@ import com.portfolio.petclinic.pages.OwnerAddPage;
 import com.portfolio.petclinic.pages.OwnerDetailPage;
 import com.portfolio.petclinic.pages.OwnerListPage;
 import com.portfolio.petclinic.utils.TestDataFactory;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
@@ -14,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * UI-only checks: create an owner on the screen and see what the screen shows afterwards.
  */
+@Feature("Owners in one layer")
+@Story("UI")
 public class OwnerUiTest extends BaseTest {
 
     private final OwnerApi ownerApi = new OwnerApi();

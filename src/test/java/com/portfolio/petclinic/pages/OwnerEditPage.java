@@ -2,6 +2,7 @@ package com.portfolio.petclinic.pages;
 
 import com.portfolio.petclinic.config.ConfigReader;
 import com.portfolio.petclinic.models.Owner;
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
@@ -21,6 +22,7 @@ public class OwnerEditPage extends OwnerFormPage {
     }
 
     /** Goes straight to the edit form of the owner with this id. */
+    @Step("UI: open the edit form of owner {id}")
     public static OwnerEditPage open(WebDriver driver, int id) {
         driver.get(ConfigReader.get("ui.base.url") + "/owners/" + id + "/edit");
         return new OwnerEditPage(driver);
@@ -29,6 +31,7 @@ public class OwnerEditPage extends OwnerFormPage {
     /**
      * Replaces all values and saves. After saving, the app shows the owner's detail page.
      */
+    @Step("UI: update the owner")
     public OwnerDetailPage updateOwner(Owner owner) {
         fillForm(owner);
         click(SUBMIT_BUTTON);

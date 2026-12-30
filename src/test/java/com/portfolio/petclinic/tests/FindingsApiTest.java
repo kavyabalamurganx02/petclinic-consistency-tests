@@ -3,6 +3,8 @@ package com.portfolio.petclinic.tests;
 import com.portfolio.petclinic.api.OwnerApi;
 import com.portfolio.petclinic.models.Owner;
 import com.portfolio.petclinic.utils.TestDataFactory;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
@@ -12,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Characterization tests for docs/FINDINGS.md: they describe what the API does TODAY, not what
  * it should do. If one turns red, the app has changed and the finding must be looked at again.
  */
+@Feature("Findings")
+@Story("API and its documentation")
 public class FindingsApiTest {
 
     private final OwnerApi ownerApi = new OwnerApi();

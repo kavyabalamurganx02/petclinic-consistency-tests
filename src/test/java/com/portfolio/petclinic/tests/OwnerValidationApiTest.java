@@ -5,6 +5,8 @@ import com.portfolio.petclinic.db.OwnerDb;
 import com.portfolio.petclinic.models.Owner;
 import com.portfolio.petclinic.utils.FieldCase;
 import com.portfolio.petclinic.utils.TestDataFactory;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -20,6 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Boundary tests of the API rules: values just inside and just outside every limit.
  * Accepted values must reach the database unchanged; rejected values must not reach it at all.
  */
+@Feature("Validation")
+@Story("API rules")
 public class OwnerValidationApiTest {
 
     private final OwnerApi ownerApi = new OwnerApi();

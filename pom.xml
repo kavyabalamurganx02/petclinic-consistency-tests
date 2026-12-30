@@ -22,7 +22,23 @@
         <assertj.version>3.26.3</assertj.version>
         <slf4j.version>2.0.16</slf4j.version>
         <surefire.version>3.5.2</surefire.version>
+        <allure.version>3.2.0</allure.version>
+        <allure-maven.version>3.2.1</allure-maven.version>
+        <aspectj.version>1.9.27</aspectj.version>
     </properties>
+
+    <!-- The BOM keeps all Allure libraries on the same version -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.qameta.allure</groupId>
+                <artifactId>allure-bom</artifactId>
+                <version>${allure.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- UI layer -->
@@ -71,6 +87,25 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Allure report: test results, and every REST Assured request and answer -->
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-testng</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-rest-assured</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Needed by the -javaagent below; it makes the @Step annotations work -->
+        <dependency>
+            <groupId>org.aspectj</groupId>
+            <artifactId>aspectjweaver</artifactId>
+            <version>${aspectj.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Logging (silences the SLF4J "no provider" warning) -->
         <dependency>
             <groupId>org.slf4j</groupId>
@@ -91,7 +126,15 @@
                     <suiteXmlFiles>
                         <suiteXmlFile>testng.xml</suiteXmlFile>
                     </suiteXmlFiles>
+                    <!-- Lets AspectJ record every method marked with @Step -->
+                    <argLine>-javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"</argLine>
                 </configuration>
+            </plugin>
+            <!-- "mvn allure:serve" opens the report, "mvn allure:report" writes it to target/site -->
+            <plugin>
+                <groupId>io.qameta.allure</groupId>
+                <artifactId>allure-maven</artifactId>
+                <version>${allure-maven.version}</version>
             </plugin>
         </plugins>
     </build>

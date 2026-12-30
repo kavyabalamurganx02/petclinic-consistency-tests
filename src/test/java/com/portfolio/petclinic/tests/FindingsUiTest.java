@@ -6,6 +6,8 @@ import com.portfolio.petclinic.models.Owner;
 import com.portfolio.petclinic.pages.OwnerAddPage;
 import com.portfolio.petclinic.pages.OwnerListPage;
 import com.portfolio.petclinic.utils.TestDataFactory;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
@@ -17,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Characterization tests for docs/FINDINGS.md: they describe what the UI does TODAY, not what
  * it should do. If one turns red, the app has changed and the finding must be looked at again.
  */
+@Feature("Findings")
+@Story("UI")
 public class FindingsUiTest extends BaseTest {
 
     private final OwnerApi ownerApi = new OwnerApi();
