@@ -13,6 +13,7 @@ import java.util.regex.Pattern;
 public class OwnerDetailPage extends BasePage {
 
     private static final By FULL_NAME = By.cssSelector(".ownerFullName");
+    private static final By EDIT_OWNER_BUTTON = By.xpath("//button[normalize-space()='Edit Owner']");
     private static final Pattern OWNER_ID_IN_URL = Pattern.compile("/owners/(\\d+)");
 
     public OwnerDetailPage(WebDriver driver) {
@@ -41,6 +42,11 @@ public class OwnerDetailPage extends BasePage {
             throw new IllegalStateException("No owner id in URL: " + driver.getCurrentUrl());
         }
         return Integer.parseInt(matcher.group(1));
+    }
+
+    public OwnerEditPage editOwner() {
+        click(EDIT_OWNER_BUTTON);
+        return new OwnerEditPage(driver);
     }
 
     private String valueOf(String label) {
