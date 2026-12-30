@@ -30,6 +30,11 @@ public class OwnerDb {
         return queryOwners(SELECT_OWNERS + " WHERE last_name = ? ORDER BY id", lastName);
     }
 
+    /** Reads the owner rows whose last name starts with this text (letters only, no % or _). */
+    public List<Owner> findByLastNameStartingWith(String prefix) {
+        return queryOwners(SELECT_OWNERS + " WHERE last_name LIKE ? ORDER BY id", prefix + "%");
+    }
+
     /** Counts all rows in the owners table. */
     public int countAll() {
         try (Connection connection = DbConnection.open();

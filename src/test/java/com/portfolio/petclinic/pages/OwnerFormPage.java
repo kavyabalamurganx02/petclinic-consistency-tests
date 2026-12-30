@@ -38,6 +38,11 @@ public abstract class OwnerFormPage extends BasePage {
         type(By.id(fieldId), text);
     }
 
+    /** The text a field holds right now. */
+    public String valueOf(String fieldId) {
+        return waitForVisible(By.id(fieldId)).getDomProperty("value");
+    }
+
     /** Empties one field the way a user does: type something, then delete it again. */
     public void emptyField(String fieldId) {
         type(By.id(fieldId), "x" + Keys.BACK_SPACE);

@@ -10,6 +10,7 @@ import io.restassured.specification.RequestSpecification;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import static io.restassured.RestAssured.given;
 
@@ -66,9 +67,7 @@ public class OwnerApi {
      * The API answers 404 when nothing matches; here that becomes an empty list.
      */
     public List<Owner> findByLastName(String lastName) {
-        Response response = given().spec(spec)
-                .queryParam("lastName", lastName)
-                .when().get("/owners");
+        Response response = findByLastNameRaw(lastName);
 
         if (response.statusCode() == 404) {
             return List.of();
@@ -86,6 +85,23 @@ public class OwnerApi {
         return given().spec(spec)
                 .body(owner)
                 .when().put("/owners/{id}", id);
+    }
+
+    /** The plain answer of the search, for tests that look at the status code itself. */
+    public Response findByLastNameRaw(String lastName) {
+        return given().spec(spec)
+                .queryParam("lastName", lastName)
+                .when().get("/owners");
+    }
+
+    /** The status codes the API's own documentation lists for an operation, e.g. "/api/owners", "get". */
+    public Set<String> getDocumentedStatusCodes(String path, String method) {
+        return given().spec(spec).basePath("/v3/api-docs")
+                .when().get()
+                .then().statusCode(200)
+                .extract().jsonPath()
+                .<String, Object>getMap("paths.'" + path + "'." + method + ".responses")
+                .keySet();
     }
 
     /** Deletes one owner. Fails if the API does not answer 204 No Content. */

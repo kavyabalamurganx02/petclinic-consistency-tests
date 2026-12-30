@@ -3,6 +3,7 @@ package com.portfolio.petclinic.pages;
 import com.portfolio.petclinic.config.ConfigReader;
 import com.portfolio.petclinic.models.Owner;
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.Quotes;
@@ -15,6 +16,11 @@ import java.util.List;
 public class OwnerListPage extends BasePage {
 
     private static final By OWNERS_TABLE = By.id("ownersTable");
+    private static final By OWNER_NAMES = By.cssSelector("#ownersTable td.ownerFullName");
+    private static final By SEARCH_FIELD = By.cssSelector("#search-owner-form #lastName");
+    private static final By FIND_OWNER_BUTTON = By.cssSelector("#search-owner-form button[type='submit']");
+    private static final By NO_OWNERS_MESSAGE =
+            By.xpath("//div[starts-with(normalize-space(text()),'No owners with LastName')]");
 
     public OwnerListPage(WebDriver driver) {
         super(driver);
@@ -26,6 +32,33 @@ public class OwnerListPage extends BasePage {
     public static OwnerListPage open(WebDriver driver) {
         driver.get(ConfigReader.get("ui.base.url") + "/owners");
         return new OwnerListPage(driver);
+    }
+
+    /** Types into the search box and presses "Find Owner". The result arrives a moment later. */
+    public OwnerListPage search(String text) {
+        type(SEARCH_FIELD, text);
+        click(FIND_OWNER_BUTTON);
+        return this;
+    }
+
+    /**
+     * Waits until the table holds only owners whose last name starts with the text, and returns
+     * their full names. Our test owners have no space in the first name, so " " + text marks
+     * the start of the last name.
+     */
+    public List<String> waitForNamesStartingWith(String lastNameStart) {
+        // Angular may replace the rows while they are being read; then simply read them again.
+        return wait.ignoring(StaleElementReferenceException.class).until(d -> {
+            List<String> names = d.findElements(OWNER_NAMES).stream().map(WebElement::getText).toList();
+            boolean searchIsDone = !names.isEmpty()
+                    && names.stream().allMatch(name -> name.contains(" " + lastNameStart));
+            return searchIsDone ? names : null;   // null means: keep waiting
+        });
+    }
+
+    /** The "No owners with LastName starting with ..." text. Fails if it does not appear. */
+    public String getNoOwnersMessage() {
+        return textOf(NO_OWNERS_MESSAGE);
     }
 
     /** Looks at the loaded table once. All rows appear together, so no extra wait is needed. */
