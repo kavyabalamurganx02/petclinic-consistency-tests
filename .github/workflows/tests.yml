@@ -1,0 +1,57 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:      # adds a "Run workflow" button in the Actions tab
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run that is still going.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Start PetClinic (database, API and UI)
+        run: docker compose up -d --build
+
+      - name: Wait until the app is ready
+        run: scripts/wait-for-stack.sh
+
+      - name: Run the tests
+        run: mvn -B -ntp test
+
+      - name: Show the app logs
+        if: failure()
+        run: docker compose logs
+
+      - name: Keep the results and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: |
+            target/surefire-reports
+            target/allure-results
+            target/screenshots
+          if-no-files-found: ignore   # screenshots exist only when a UI test failed
+
+      - name: Stop PetClinic
+        if: always()
+        run: docker compose down -v
