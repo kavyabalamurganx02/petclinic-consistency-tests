@@ -32,6 +32,10 @@ public final class DriverFactory {
             options.addArguments("--headless=new");
         }
         options.addArguments("--window-size=1920,1080");
+        if ("true".equals(System.getenv("CI"))) {
+            // GitHub Actions sets CI=true. Chrome's sandbox and shared memory often do not work there.
+            options.addArguments("--no-sandbox", "--disable-dev-shm-usage");
+        }
         return new ChromeDriver(options);
     }
 }

@@ -24,7 +24,8 @@ services:
       start_period: 10s
 
   api:
-    image: springcommunity/spring-petclinic-rest:latest
+    # Pinned to one exact image: "latest" changes without warning and could break the tests.
+    image: springcommunity/spring-petclinic-rest@sha256:fdd3213074d50a163ef2d957289443af1d02a04c798555ccb4ff687a69e4ee96
     container_name: petclinic-api
     depends_on:
       postgres:
