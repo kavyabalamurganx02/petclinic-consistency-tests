@@ -94,15 +94,5 @@ public class OwnerApiTest {
     public void unknownOwnerIdReturns404() {
         assertThat(ownerApi.getOwnerRaw(999_999).statusCode()).isEqualTo(404);
     }
-
-    @Test
-    public void ownerWithInvalidTelephoneIsRejectedAndNotSaved() {
-        Owner owner = TestDataFactory.randomOwner();
-        owner.setTelephone("12345");   // the API accepts exactly 10 digits
-
-        int status = ownerApi.createOwnerRaw(owner).statusCode();
-
-        assertThat(status).isEqualTo(400);
-        assertThat(ownerApi.findByLastName(owner.getLastName())).isEmpty();
-    }
 }
+

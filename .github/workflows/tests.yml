@@ -50,8 +50,8 @@ jobs:
           path: |
             target/surefire-reports
             target/allure-results
-            target/screenshots
-          if-no-files-found: ignore   # screenshots exist only when a UI test failed
+            screenshots
+          if-no-files-found: ignore
 
       - name: Stop PetClinic
         if: always()

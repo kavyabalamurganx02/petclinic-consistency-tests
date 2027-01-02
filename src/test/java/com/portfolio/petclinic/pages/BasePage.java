@@ -57,6 +57,13 @@ public abstract class BasePage {
         return waitForVisible(locator).getText();
     }
 
+    /** Viewing aid only: stays on the page five times as long as a normal pause. */
+    public void holdForViewer() {
+        for (int i = 0; i < 5; i++) {
+            slowDown();
+        }
+    }
+
     /** Viewing aid only: pauses so you can follow along. 0 means no pause. */
     private void slowDown() {
         try {

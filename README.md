@@ -33,13 +33,12 @@ flowchart LR
 
 | Test class | Tests | What it proves |
 |------------|------:|----------------|
+| `OwnerJourneyTest` | 1 | **Start here:** the whole story in one window: add two owners, search, edit, delete, screenshot |
 | `OwnerConsistencyTest` | 9 | Creating, editing, renaming and deleting an owner gives the same result in UI, API and database |
 | `SearchConsistencyTest` | 1 | The UI search, the API search and SQL find the same owners |
 | `OwnerValidationApiTest` | 42 | Values just inside every limit are stored unchanged; values just outside are rejected and not stored |
 | `OwnerValidationUiTest` | 22 | Wrong input shows the right message and cannot be saved |
-| `OwnerApiTest` | 8 | Basic API behaviour, including 400 and 404 answers |
-| `OwnerDbTest` | 4 | What the API creates or deletes really changes in the database |
-| `OwnerUiTest` | 8 | New owners, including 5 with realistic data, appear in the list and on the detail page |
+| `OwnerApiTest` | 7 | Basic API behaviour, including 400 and 404 answers |
 | `FindingsApiTest`, `FindingsUiTest` | 8 | The surprising behaviour listed in [docs/FINDINGS.md](docs/FINDINGS.md) |
 | `HomePageSmokeTest` | 1 | The app is up and the browser works |
 
@@ -77,12 +76,13 @@ Useful variations:
 mvn test -Dtest=OwnerConsistencyTest                       # one test class
 mvn test                                                   # watch everything in one window, in slow motion
 
-# add five owners, and leave the browser open at the end (close it yourself)
-mvn test -Dtest=OwnerUiTest#allFivePeopleAreVisibleInTheListTogether -Dkeep.browser.open=true
+# the demo: one owner journey, and the browser stays open at the end (close it yourself)
+mvn test -Dtest=OwnerJourneyTest -Dkeep.browser.open=true
 ```
 
 Every setting in `src/test/resources/config.properties` can be overridden with `-Dname=value`.
-When a UI test fails in a full run, its screenshot is in the Allure report and in `target/screenshots`.
+Screenshots are in the `screenshots` folder and in the Allure report: the before and after pictures of
+`OwnerJourneyTest`, and one for every UI test that fails in a full run.
 
 The app itself: UI <http://localhost:8080/petclinic>, API docs <http://localhost:9966/petclinic/swagger-ui.html>.
 

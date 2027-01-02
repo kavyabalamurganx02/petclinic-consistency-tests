@@ -39,19 +39,6 @@ public class OwnerDb {
         return queryOwners(SELECT_OWNERS + " WHERE last_name LIKE ? ORDER BY id", prefix + "%");
     }
 
-    /** Counts all rows in the owners table. */
-    @Step("Database: count all owners")
-    public int countAll() {
-        try (Connection connection = DbConnection.open();
-             PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM owners");
-             ResultSet result = statement.executeQuery()) {
-            result.next();               // a COUNT query always returns exactly one row
-            return result.getInt(1);     // column numbers start at 1
-        } catch (SQLException e) {
-            throw new IllegalStateException("Could not count the owners", e);
-        }
-    }
-
     /** Runs a SELECT and turns every row of the answer into an Owner. */
     private List<Owner> queryOwners(String sql, Object... parameters) {
         try (Connection connection = DbConnection.open();

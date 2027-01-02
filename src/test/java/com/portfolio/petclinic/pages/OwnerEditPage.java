@@ -34,6 +34,12 @@ public class OwnerEditPage extends OwnerFormPage {
     @Step("UI: update the owner")
     public OwnerDetailPage updateOwner(Owner owner) {
         fillForm(owner);
+        return save();
+    }
+
+    /** Saves what is in the form now. Use it after replaceField() to change only some fields. */
+    @Step("UI: click Update Owner")
+    public OwnerDetailPage save() {
         click(SUBMIT_BUTTON);
         return new OwnerDetailPage(driver);
     }
