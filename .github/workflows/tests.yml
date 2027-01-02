@@ -35,7 +35,8 @@ jobs:
         run: scripts/wait-for-stack.sh
 
       - name: Run the tests
-        run: mvn -B -ntp test
+        # No screen here, so the browser is hidden. Full speed, and a fresh browser for every test.
+        run: mvn -B -ntp test -Dheadless=true -Dslowmo.ms=0 -Dreuse.browser=false
 
       - name: Show the app logs
         if: failure()

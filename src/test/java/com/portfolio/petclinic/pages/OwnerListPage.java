@@ -72,6 +72,12 @@ public class OwnerListPage extends BasePage {
         return !driver.findElements(rowOf(lastName)).isEmpty();
     }
 
+    /** Scrolls the list until this owner is on the screen, for anyone watching and for screenshots. */
+    @Step("UI: scroll to the owner \"{lastName}\"")
+    public void scrollToOwner(String lastName) {
+        scrollTo(waitForVisible(rowOf(lastName)));
+    }
+
     /**
      * Reads the table row of the owner with this last name (our test data has unique last names).
      */
