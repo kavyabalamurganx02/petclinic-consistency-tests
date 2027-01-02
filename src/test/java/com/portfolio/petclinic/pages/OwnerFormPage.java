@@ -4,6 +4,7 @@ import com.portfolio.petclinic.models.Owner;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
@@ -59,9 +60,18 @@ public abstract class OwnerFormPage extends BasePage {
         waitForVisible(By.id(fieldId)).sendKeys(Keys.ENTER);
     }
 
-    /** The error message under one field. Fails if no message appears. */
+    /**
+     * Waits for this error message under one field and returns the message shown. The message can
+     * change with every typed character, so reading it once could catch an earlier one. If the
+     * expected text never comes, the text that is there is returned and the test's check fails.
+     */
     @Step("UI: read the error message of {fieldId}")
-    public String errorOf(String fieldId) {
+    public String errorOf(String fieldId, String expectedMessage) {
+        try {
+            wait.until(ExpectedConditions.textToBe(errorLocator(fieldId), expectedMessage));
+        } catch (TimeoutException e) {
+            // Not thrown on: comparing the texts in the test gives a clearer failure message.
+        }
         return textOf(errorLocator(fieldId));
     }
 

@@ -39,7 +39,7 @@ flowchart LR
 | `OwnerValidationUiTest` | 22 | Wrong input shows the right message and cannot be saved |
 | `OwnerApiTest` | 8 | Basic API behaviour, including 400 and 404 answers |
 | `OwnerDbTest` | 4 | What the API creates or deletes really changes in the database |
-| `OwnerUiTest` | 2 | A new owner appears in the list and on the detail page |
+| `OwnerUiTest` | 12 | New owners, including 10 with realistic data, appear in the list and on the detail page |
 | `FindingsApiTest`, `FindingsUiTest` | 8 | The surprising behaviour listed in [docs/FINDINGS.md](docs/FINDINGS.md) |
 | `HomePageSmokeTest` | 1 | The app is up and the browser works |
 
@@ -76,6 +76,9 @@ Useful variations:
 ```bash
 mvn test -Dtest=OwnerConsistencyTest                       # one test class
 mvn test -Dtest=HomePageSmokeTest -Dheadless=false         # watch the browser
+
+# slow motion, and the browser stays open at the end (close it yourself)
+mvn test -Dtest=OwnerUiTest#newOwnerAppearsInOwnerList -Dheadless=false -Dslowmo.ms=1000 -Dkeep.browser.open=true
 ```
 
 Every setting in `src/test/resources/config.properties` can be overridden with `-Dname=value`.
@@ -113,7 +116,7 @@ runs all tests, and keeps the test results and screenshots as a downloadable art
 - **The database layer only reads.** The app is the only thing that writes, so a test can never repair the data and hide a bug.
 - **Every test makes its own data** with a random last name and removes it through the API, so tests can run in any order.
 - **One soft assertion per pair of layers.** A single run lists every mismatch, not only the first.
-- **Explicit waits only.** There is no `Thread.sleep` in the tests.
+- **Explicit waits only.** No test relies on `Thread.sleep`; the only one is the optional slow-motion setting, which is off by default.
 - **Fixed versions of the app.** The API image and the UI source are pinned, so a red test means a real change in this repository.
 - **Tests run on the host, not in a container**, which keeps debugging in the IDE simple.
 

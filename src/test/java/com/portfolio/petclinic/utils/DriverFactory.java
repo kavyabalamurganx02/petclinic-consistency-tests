@@ -36,6 +36,10 @@ public final class DriverFactory {
             // GitHub Actions sets CI=true. Chrome's sandbox and shared memory often do not work there.
             options.addArguments("--no-sandbox", "--disable-dev-shm-usage");
         }
+        if (ConfigReader.getBoolean("keep.browser.open")) {
+            // Chrome normally closes when the Java program ends; "detach" leaves it open.
+            options.setExperimentalOption("detach", true);
+        }
         return new ChromeDriver(options);
     }
 }

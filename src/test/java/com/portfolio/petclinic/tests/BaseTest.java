@@ -1,5 +1,6 @@
 package com.portfolio.petclinic.tests;
 
+import com.portfolio.petclinic.config.ConfigReader;
 import com.portfolio.petclinic.utils.DriverFactory;
 import org.openqa.selenium.WebDriver;
 import org.testng.annotations.AfterMethod;
@@ -7,7 +8,7 @@ import org.testng.annotations.BeforeMethod;
 
 /**
  * Parent class for UI tests: opens a fresh browser before every test
- * and always closes it afterwards.
+ * and closes it afterwards, unless keep.browser.open is switched on.
  */
 public abstract class BaseTest {
 
@@ -25,7 +26,7 @@ public abstract class BaseTest {
 
     @AfterMethod(alwaysRun = true)
     public void tearDown() {
-        if (driver != null) {
+        if (driver != null && !ConfigReader.getBoolean("keep.browser.open")) {
             driver.quit();
         }
     }

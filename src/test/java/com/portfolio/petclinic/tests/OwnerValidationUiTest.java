@@ -113,7 +113,8 @@ public class OwnerValidationUiTest extends BaseTest {
     public void correctingTheValueAllowsSavingAgain() {
         OwnerAddPage page = openValidAddForm("telephone");
         page.replaceField("telephone", "12345");
-        assertThat(page.errorOf("telephone")).isEqualTo("Phone number must be exactly 10 digits");
+        String tooShort = "Phone number must be exactly 10 digits";
+        assertThat(page.errorOf("telephone", tooShort)).isEqualTo(tooShort);
         assertThat(page.isSubmitEnabled()).as("Submit button enabled").isFalse();
 
         page.replaceField("telephone", "1234567890");
@@ -145,10 +146,12 @@ public class OwnerValidationUiTest extends BaseTest {
     }
 
     private void assertBlocked(OwnerFormPage page, FieldCase row) {
-        assertThat(page.errorOf(row.field())).as("Message under " + row.field()).isEqualTo(row.expected());
+        assertThat(page.errorOf(row.field(), row.expected()))
+                .as("Message under " + row.field()).isEqualTo(row.expected());
         assertThat(page.isSubmitEnabled()).as("Submit button enabled").isFalse();
         page.pressEnterIn(row.field());
         // Still on the form with the same message: Enter did not submit it either.
-        assertThat(page.errorOf(row.field())).as("Message after pressing Enter").isEqualTo(row.expected());
+        assertThat(page.errorOf(row.field(), row.expected()))
+                .as("Message after pressing Enter").isEqualTo(row.expected());
     }
 }

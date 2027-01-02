@@ -11,7 +11,8 @@ import java.time.Duration;
 
 /**
  * Shared helpers for all page objects. Every action waits for the element first,
- * so the page objects never need Thread.sleep().
+ * so the tests never depend on Thread.sleep(). The only sleep is slowDown(), a viewing aid
+ * that is off by default.
  */
 public abstract class BasePage {
 
@@ -32,13 +33,24 @@ public abstract class BasePage {
         WebElement field = waitForVisible(locator);
         field.clear();
         field.sendKeys(text);
+        slowDown();
     }
 
     protected void click(By locator) {
         wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
+        slowDown();
     }
 
     protected String textOf(By locator) {
         return waitForVisible(locator).getText();
+    }
+
+    /** Viewing aid only: pauses so you can follow along. 0 (the default) means no pause. */
+    private void slowDown() {
+        try {
+            Thread.sleep(ConfigReader.getInt("slowmo.ms"));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }
