@@ -2,7 +2,7 @@
 
 **An automated check that an owner looks the same on the screen, in the REST API and in the database.**
 
-[![Tests](https://github.com/<user>/<repo>/actions/workflows/tests.yml/badge.svg)](https://github.com/<user>/<repo>/actions/workflows/tests.yml)
+[![Tests](https://github.com/kavyabalamurganx02/petclinic-consistency-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/kavyabalamurganx02/petclinic-consistency-tests/actions/workflows/tests.yml)
 
 ## The idea
 
@@ -28,6 +28,15 @@ flowchart LR
     db --> pg
     ui --> rest --> pg
 ```
+
+## See it work
+
+`OwnerJourneyTest` edits an owner on the screen, then checks that the API and the database hold the new values too.
+It took these pictures itself:
+
+| Before the edit | After the edit |
+|---|---|
+| ![Owner page before the edit](docs/images/before-edit.png) | ![Owner page after the edit, with a new name, address, city and telephone](docs/images/after-edit.png) |
 
 ## What is tested
 
