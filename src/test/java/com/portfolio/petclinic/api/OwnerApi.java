@@ -2,6 +2,8 @@ package com.portfolio.petclinic.api;
 
 import com.portfolio.petclinic.config.ConfigReader;
 import com.portfolio.petclinic.models.Owner;
+import com.portfolio.petclinic.models.Pet;
+import com.portfolio.petclinic.models.Visit;
 import io.qameta.allure.Step;
 import io.qameta.allure.restassured.AllureRestAssured;
 import io.restassured.RestAssured;
@@ -12,12 +14,13 @@ import io.restassured.specification.RequestSpecification;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static io.restassured.RestAssured.given;
 
 /**
- * Talks to the PetClinic REST API (the "owners" endpoints).
+ * Talks to the PetClinic REST API: owners, and the pets and visits that belong to them.
  * Methods ending in "Raw" return the plain response so a test can check any status code.
  */
 public class OwnerApi {
@@ -119,16 +122,75 @@ public class OwnerApi {
     /** Deletes one owner. Fails if the API does not answer 204 No Content. */
     @Step("API: delete owner {id}")
     public void deleteOwner(int id) {
-        given().spec(spec)
-                .when().delete("/owners/{id}", id)
-                .then().statusCode(204);
+        deleteOwnerRaw(id).then().statusCode(204);
     }
 
-    /** Test clean-up: deletes the owner(s) with exactly this last name. */
+    @Step("API: try to delete owner {id}")
+    public Response deleteOwnerRaw(int id) {
+        return given().spec(spec)
+                .when().delete("/owners/{id}", id);
+    }
+
+    /** Adds a pet to an owner and returns the new pet's id. */
+    @Step("API: add a pet to owner {ownerId}")
+    public int addPet(int ownerId, Pet pet) {
+        // The API wants the id of the pet type, so look it up by its name first.
+        int typeId = given().spec(spec)
+                .when().get("/pettypes")
+                .then().statusCode(200)
+                .extract().jsonPath().getInt("find { it.name == '" + pet.type() + "' }.id");
+
+        return given().spec(spec)
+                .body(Map.of("name", pet.name(), "birthDate", pet.birthDate(),
+                        "type", Map.of("id", typeId, "name", pet.type())))
+                .when().post("/owners/{ownerId}/pets", ownerId)
+                .then().statusCode(201)
+                .extract().jsonPath().getInt("id");
+    }
+
+    @Step("API: add a visit for pet {petId}")
+    public void addVisit(int ownerId, int petId, Visit visit) {
+        given().spec(spec)
+                .body(visit)
+                .when().post("/owners/{ownerId}/pets/{petId}/visits", ownerId, petId)
+                .then().statusCode(201);
+    }
+
+    /** The API returns an owner's pets and their visits as part of the owner. */
+    @Step("API: read the pets of owner {ownerId}")
+    public List<Pet> getPets(int ownerId) {
+        List<Map<String, Object>> pets = getOwnerRaw(ownerId).jsonPath().getList("pets");
+        return pets.stream()
+                .map(pet -> new Pet((String) pet.get("name"), (String) pet.get("birthDate"),
+                        (String) ((Map<?, ?>) pet.get("type")).get("name")))
+                .toList();
+    }
+
+    @Step("API: read the pet ids of owner {ownerId}")
+    public List<Integer> getPetIds(int ownerId) {
+        return getOwnerRaw(ownerId).jsonPath().getList("pets.id");
+    }
+
+    @Step("API: read the visits of owner {ownerId}")
+    public List<Visit> getVisits(int ownerId) {
+        // Every pet has its own list of visits; flatten() turns them into one list.
+        List<Map<String, Object>> visits = getOwnerRaw(ownerId).jsonPath().getList("pets.visits.flatten()");
+        return visits.stream()
+                .map(visit -> new Visit((String) visit.get("date"), (String) visit.get("description")))
+                .toList();
+    }
+
+    /**
+     * Test clean-up: deletes the owner(s) with exactly this last name. The app refuses to delete
+     * an owner who still has pets, so the pets go first. Deleting a pet also deletes its visits.
+     */
     @Step("API clean-up: delete owners named \"{lastName}\"")
     public void deleteOwnersByLastName(String lastName) {
         for (Owner owner : findByLastName(lastName)) {
             if (lastName.equals(owner.getLastName())) {
+                getPetIds(owner.getId()).forEach(petId -> given().spec(spec)
+                        .when().delete("/pets/{id}", petId)
+                        .then().statusCode(204));
                 deleteOwner(owner.getId());
             }
         }

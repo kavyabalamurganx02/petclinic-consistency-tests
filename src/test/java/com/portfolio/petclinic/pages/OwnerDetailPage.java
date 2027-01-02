@@ -2,10 +2,15 @@ package com.portfolio.petclinic.pages;
 
 import com.portfolio.petclinic.config.ConfigReader;
 import com.portfolio.petclinic.models.Owner;
+import com.portfolio.petclinic.models.Pet;
+import com.portfolio.petclinic.models.Visit;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -16,6 +21,12 @@ public class OwnerDetailPage extends BasePage {
 
     private static final By FULL_NAME = By.cssSelector(".ownerFullName");
     private static final By EDIT_OWNER_BUTTON = By.xpath("//button[normalize-space()='Edit Owner']");
+    private static final By ADD_PET_BUTTON = By.xpath("//button[normalize-space()='Add New Pet']");
+    private static final By DELETE_PET_BUTTON = By.xpath("//button[normalize-space()='Delete Pet']");
+    private static final By ADD_VISIT_BUTTON = By.xpath("//button[normalize-space()='Add Visit']");
+    private static final By EDIT_VISIT_BUTTON = By.xpath("//button[normalize-space()='Edit Visit']");
+    private static final By PET_TABLES = By.cssSelector("app-pet-list .col-lg-5 table");
+    private static final By VISIT_ROWS = By.cssSelector("app-visit-list tbody tr");
     private static final Pattern OWNER_ID_IN_URL = Pattern.compile("/owners/(\\d+)");
 
     public OwnerDetailPage(WebDriver driver) {
@@ -66,6 +77,52 @@ public class OwnerDetailPage extends BasePage {
     public OwnerEditPage editOwner() {
         click(EDIT_OWNER_BUTTON);
         return new OwnerEditPage(driver);
+    }
+
+    @Step("UI: click Add New Pet")
+    public PetAddPage openAddPet() {
+        click(ADD_PET_BUTTON);
+        return new PetAddPage(driver);
+    }
+
+    /** For an owner with one pet: opens the visit form of that pet. */
+    @Step("UI: click Add Visit")
+    public VisitAddPage openAddVisit() {
+        click(ADD_VISIT_BUTTON);
+        return new VisitAddPage(driver);
+    }
+
+    /** For an owner with one visit: opens the page with all details of that appointment. */
+    @Step("UI: open the appointment details")
+    public VisitAddPage openAppointment() {
+        click(EDIT_VISIT_BUTTON);
+        return new VisitAddPage(driver);
+    }
+
+    /** For an owner with one pet: deletes it and waits until it has left the page. */
+    @Step("UI: click Delete Pet")
+    public void deletePet() {
+        click(DELETE_PET_BUTTON);
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(DELETE_PET_BUTTON));
+    }
+
+    /** The pets on the page. They arrive together with the owner, so no extra wait is needed. */
+    @Step("UI: read the pets")
+    public List<Pet> readPets() {
+        return driver.findElements(PET_TABLES).stream()
+                .filter(WebElement::isDisplayed)   // the app only hides a deleted pet
+                .map(table -> table.findElements(By.tagName("td")))
+                .map(cells -> new Pet(cells.get(0).getText(), cells.get(1).getText(), cells.get(2).getText()))
+                .toList();
+    }
+
+    @Step("UI: read the visits")
+    public List<Visit> readVisits() {
+        return driver.findElements(VISIT_ROWS).stream()
+                .filter(WebElement::isDisplayed)
+                .map(row -> row.findElements(By.tagName("td")))
+                .map(cells -> new Visit(cells.get(0).getText(), cells.get(1).getText()))
+                .toList();
     }
 
     private String valueOf(String label) {

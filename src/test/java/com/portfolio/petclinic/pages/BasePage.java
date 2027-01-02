@@ -37,6 +37,18 @@ public abstract class BasePage {
         slowDown();
     }
 
+    /**
+     * Picks an option of a drop-down list by typing its text, like a keyboard user.
+     * Selenium's own Select class does not work here: it sends only a "change" event, but this
+     * Angular app listens for "input", so the form would stay invalid.
+     */
+    protected void select(By locator, String optionText) {
+        // The options come from the API, so wait until the wanted one is there.
+        wait.until(ExpectedConditions.textToBePresentInElementLocated(locator, optionText));
+        driver.findElement(locator).sendKeys(optionText);
+        slowDown();
+    }
+
     protected void click(By locator) {
         WebElement element = wait.until(ExpectedConditions.elementToBeClickable(locator));
         scrollTo(element);

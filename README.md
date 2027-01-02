@@ -1,6 +1,6 @@
 # PetClinic: UI, API and database must agree
 
-**An automated check that an owner looks the same on the screen, in the REST API and in the database.**
+**An automated check that owners, their pets and their vet visits look the same on the screen, in the REST API and in the database.**
 
 [![Tests](https://github.com/kavyabalamurganx02/petclinic-consistency-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/kavyabalamurganx02/petclinic-consistency-tests/actions/workflows/tests.yml)
 
@@ -31,35 +31,40 @@ flowchart LR
 
 ## See it work
 
-`OwnerJourneyTest` edits an owner on the screen, then checks that the API and the database hold the new values too.
-It took these pictures itself:
+`OwnerJourneyTest` changes owners, pets and visits on the screen, then checks that the API and the database agree.
+It took these pictures itself.
 
 | Before the edit | After the edit |
 |---|---|
 | ![Owner page before the edit](docs/images/before-edit.png) | ![Owner page after the edit, with a new name, address, city and telephone](docs/images/after-edit.png) |
 
+An owner with a pet and a vet visit, both added on the screen:
+
+![Owner page with the dog Bruno and a yearly check-up visit](docs/images/pet-and-visit.png)
+
 ## What is tested
 
 | Test class | Tests | What it proves |
 |------------|------:|----------------|
-| `OwnerJourneyTest` | 1 | **Start here:** the whole story in one window: add two owners, search, edit, delete, screenshot |
-| `OwnerConsistencyTest` | 9 | Creating, editing, renaming and deleting an owner gives the same result in UI, API and database |
+| `OwnerJourneyTest` | 2 | **Start here:** two short stories in one window. Owner: add, search, edit, delete. Pet: add a pet and a visit, delete the pet |
+| `OwnerConsistencyTest` | 13 | Creating, editing, renaming and deleting an owner, and adding or deleting pets and visits, gives the same result in UI, API and database |
 | `SearchConsistencyTest` | 1 | The UI search, the API search and SQL find the same owners |
 | `OwnerValidationApiTest` | 42 | Values just inside every limit are stored unchanged; values just outside are rejected and not stored |
 | `OwnerValidationUiTest` | 22 | Wrong input shows the right message and cannot be saved |
 | `OwnerApiTest` | 7 | Basic API behaviour, including 400 and 404 answers |
-| `FindingsApiTest`, `FindingsUiTest` | 8 | The surprising behaviour listed in [docs/FINDINGS.md](docs/FINDINGS.md) |
+| `FindingsApiTest`, `FindingsUiTest` | 10 | The surprising behaviour listed in [docs/FINDINGS.md](docs/FINDINGS.md) |
 | `HomePageSmokeTest` | 1 | The app is up and the browser works |
 
 Rows of data-driven tests are counted one by one.
 
 ## Findings
 
-Testing the app turned up 8 surprises, each proven by a test. The most interesting ones:
+Testing the app turned up 10 surprises, each proven by a test. The most interesting ones:
 
 - **F6:** an 11-digit phone number is cut to 10 digits and saved without any warning.
 - **F4:** searching the API for `_` returns every owner, because the text is used as an SQL `LIKE` pattern.
 - **F8:** searching for `%` makes the server answer 500, but the UI says "No owners".
+- **F10:** the pet form accepts the name `Bruno2`, then shows the user `[object Object]` when the server rejects it.
 
 All of them, with evidence and impact: [docs/FINDINGS.md](docs/FINDINGS.md).
 
@@ -85,7 +90,7 @@ Useful variations:
 mvn test -Dtest=OwnerConsistencyTest                       # one test class
 mvn test                                                   # watch everything in one window, in slow motion
 
-# the demo: one owner journey, and the browser stays open at the end (close it yourself)
+# the demo: an owner story and a pet story, and the browser stays open at the end (close it yourself)
 mvn test -Dtest=OwnerJourneyTest -Dkeep.browser.open=true
 ```
 
@@ -108,7 +113,7 @@ src/test/java/com/portfolio/petclinic/
     config/               reads config.properties
     db/                   SQL queries (SELECT only)
     listeners/            screenshot when a UI test fails
-    models/               Owner, shared by all three layers
+    models/               Owner, Pet and Visit, shared by all three layers
     pages/                page objects
     tests/                the tests
     utils/                browser start-up and test data
@@ -132,7 +137,7 @@ runs all tests, and keeps the test results and screenshots as a downloadable art
 
 ## Limits and ideas
 
-- Only owners are covered. Pets and visits would be the next step.
+- Pets and visits are added and deleted, but not edited. Vets, pet types and specialties are not covered.
 - Chrome is the only browser.
 - Tests run one after another; running them in parallel would be faster.
 - The page objects split "first last" at the first space, so names with spaces are compared as one text.

@@ -3,6 +3,8 @@ package com.portfolio.petclinic.tests;
 import com.portfolio.petclinic.api.OwnerApi;
 import com.portfolio.petclinic.db.OwnerDb;
 import com.portfolio.petclinic.models.Owner;
+import com.portfolio.petclinic.models.Pet;
+import com.portfolio.petclinic.models.Visit;
 import com.portfolio.petclinic.pages.OwnerAddPage;
 import com.portfolio.petclinic.pages.OwnerDetailPage;
 import com.portfolio.petclinic.pages.OwnerEditPage;
@@ -15,6 +17,7 @@ import org.testng.annotations.AfterMethod;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,6 +30,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Feature("Consistency")
 @Story("UI, API and database agree")
 public class OwnerConsistencyTest extends BaseTest {
+
+    private static final Pet BRUNO = new Pet("Bruno", "2020-05-17", "dog");
+    /** The appointment is always today: LocalDate.now() gives the date of the run. */
+    private static final Visit CHECK_UP = new Visit(LocalDate.now().toString(), "Yearly check-up");
 
     private final OwnerApi ownerApi = new OwnerApi();
     private final OwnerDb ownerDb = new OwnerDb();
@@ -120,6 +127,58 @@ public class OwnerConsistencyTest extends BaseTest {
                 .as("Database rows that still have the old last name").isEmpty();
     }
 
+    @Test
+    public void petAddedInUiIsIdenticalInApiAndDatabase() {
+        int ownerId = ownerApi.createOwner(newTestOwner()).getId();
+
+        OwnerDetailPage detailPage = OwnerDetailPage.open(driver, ownerId).openAddPet().addPet(BRUNO);
+
+        assertAllLayersHavePet(detailPage, ownerId);
+    }
+
+    @Test
+    public void petAddedInApiIsIdenticalInUiAndDatabase() {
+        int ownerId = ownerApi.createOwner(newTestOwner()).getId();
+
+        ownerApi.addPet(ownerId, BRUNO);
+
+        assertAllLayersHavePet(OwnerDetailPage.open(driver, ownerId), ownerId);
+    }
+
+    @Test
+    public void visitAddedInUiIsIdenticalInApiAndDatabase() {
+        int ownerId = ownerApi.createOwner(newTestOwner()).getId();
+        int petId = ownerApi.addPet(ownerId, BRUNO);
+
+        OwnerDetailPage detailPage = OwnerDetailPage.open(driver, ownerId).openAddVisit().addVisit(CHECK_UP);
+
+        SoftAssertions.assertSoftly(softly -> {
+            softly.assertThat(detailPage.readVisits()).as("Visits in the UI").containsExactly(CHECK_UP);
+            softly.assertThat(ownerApi.getVisits(ownerId)).as("Visits in the API").containsExactly(CHECK_UP);
+            softly.assertThat(ownerDb.findVisitsOfPet(petId)).as("Visits in the database").containsExactly(CHECK_UP);
+        });
+    }
+
+    @Test
+    public void petDeletedInUiDisappearsWithItsVisitsFromApiAndDatabase() {
+        int ownerId = ownerApi.createOwner(newTestOwner()).getId();
+        int petId = ownerApi.addPet(ownerId, BRUNO);
+        ownerApi.addVisit(ownerId, petId, CHECK_UP);
+        OwnerDetailPage detailPage = OwnerDetailPage.open(driver, ownerId);
+        // Before: everything is there. Without this check the test could pass for the wrong reason.
+        assertAllLayersHavePet(detailPage, ownerId);
+        assertThat(ownerDb.findVisitsOfPet(petId)).as("Visits before the delete").containsExactly(CHECK_UP);
+
+        detailPage.deletePet();
+
+        SoftAssertions.assertSoftly(softly -> {
+            softly.assertThat(detailPage.readPets()).as("Pets in the UI").isEmpty();
+            softly.assertThat(ownerApi.getPets(ownerId)).as("Pets in the API").isEmpty();
+            softly.assertThat(ownerDb.findPets(ownerId)).as("Pets in the database").isEmpty();
+            softly.assertThat(ownerDb.findVisitsOfPet(petId)).as("Visits left behind in the database").isEmpty();
+        });
+    }
+
     @DataProvider
     public Object[][] specialNames() {
         String unique = TestDataFactory.randomLetters(8);
@@ -178,6 +237,14 @@ public class OwnerConsistencyTest extends BaseTest {
             compare(softly, "UI vs API", inUi, inApi);
             compare(softly, "API vs Database", inApi, inDatabase);
             compare(softly, "UI vs Database", inUi, inDatabase);
+        });
+    }
+
+    private void assertAllLayersHavePet(OwnerDetailPage detailPage, int ownerId) {
+        SoftAssertions.assertSoftly(softly -> {
+            softly.assertThat(detailPage.readPets()).as("Pets in the UI").containsExactly(BRUNO);
+            softly.assertThat(ownerApi.getPets(ownerId)).as("Pets in the API").containsExactly(BRUNO);
+            softly.assertThat(ownerDb.findPets(ownerId)).as("Pets in the database").containsExactly(BRUNO);
         });
     }
 

@@ -2,6 +2,7 @@ package com.portfolio.petclinic.tests;
 
 import com.portfolio.petclinic.api.OwnerApi;
 import com.portfolio.petclinic.models.Owner;
+import com.portfolio.petclinic.models.Pet;
 import com.portfolio.petclinic.utils.TestDataFactory;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Story;
@@ -74,5 +75,15 @@ public class FindingsApiTest {
                 .contains("200").doesNotContain("204");
         assertThat(ownerApi.getDocumentedStatusCodes("/api/owners/{ownerId}", "delete"))
                 .contains("200").doesNotContain("204");
+    }
+
+    @Test(groups = "findings")
+    public void f9DeletingAnOwnerWithAPetAnswers404AlthoughTheOwnerExists() {
+        owner = TestDataFactory.randomOwner();
+        int id = ownerApi.createOwner(owner).getId();
+        ownerApi.addPet(id, new Pet("Bruno", "2020-05-17", "dog"));
+
+        assertThat(ownerApi.deleteOwnerRaw(id).statusCode()).as("Answer to the delete").isEqualTo(404);
+        assertThat(ownerApi.getOwnerRaw(id).statusCode()).as("The owner is still there").isEqualTo(200);
     }
 }

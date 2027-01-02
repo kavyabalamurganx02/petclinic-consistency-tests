@@ -3,8 +3,11 @@ package com.portfolio.petclinic.tests;
 import com.portfolio.petclinic.api.OwnerApi;
 import com.portfolio.petclinic.db.OwnerDb;
 import com.portfolio.petclinic.models.Owner;
+import com.portfolio.petclinic.models.Pet;
 import com.portfolio.petclinic.pages.OwnerAddPage;
+import com.portfolio.petclinic.pages.OwnerDetailPage;
 import com.portfolio.petclinic.pages.OwnerListPage;
+import com.portfolio.petclinic.pages.PetAddPage;
 import com.portfolio.petclinic.utils.TestDataFactory;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Story;
@@ -69,5 +72,17 @@ public class FindingsUiTest extends BaseTest {
         OwnerListPage ownerList = OwnerListPage.open(driver).search("%");
 
         assertThat(ownerList.getNoOwnersMessage()).contains("No owners with LastName starting with");
+    }
+
+    @Test(groups = "findings")
+    public void f10PetFormAcceptsANameTheApiRejects() {
+        owner = TestDataFactory.randomOwner();
+        int id = ownerApi.createOwner(owner).getId();
+        PetAddPage page = OwnerDetailPage.open(driver, id).openAddPet();
+
+        page.submit(new Pet("Bruno2", "2020-05-17", "dog"));   // the API allows only letters
+
+        assertThat(page.getServerError()).as("Message for the user").contains("400", "[object Object]");
+        assertThat(ownerDb.findPets(id)).as("Pets in the database").isEmpty();
     }
 }

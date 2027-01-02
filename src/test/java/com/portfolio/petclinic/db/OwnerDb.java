@@ -1,6 +1,8 @@
 package com.portfolio.petclinic.db;
 
 import com.portfolio.petclinic.models.Owner;
+import com.portfolio.petclinic.models.Pet;
+import com.portfolio.petclinic.models.Visit;
 import io.qameta.allure.Step;
 
 import java.sql.Connection;
@@ -12,7 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Reads owners straight from the database with SQL.
+ * Reads owners, and their pets and visits, straight from the database with SQL.
  * It only reads (SELECT). The app is the only thing that writes data, so a test can
  * never "fix" the data itself and hide a bug.
  */
@@ -24,23 +26,44 @@ public class OwnerDb {
     /** Reads one owner row by its id. Empty if the table has no such row. */
     @Step("Database: read owner {id}")
     public Optional<Owner> findById(int id) {
-        return queryOwners(SELECT_OWNERS + " WHERE id = ?", id).stream().findFirst();
+        return query(SELECT_OWNERS + " WHERE id = ?", this::toOwner, id).stream().findFirst();
     }
 
     /** Reads the owner rows whose last name is exactly this text. */
     @Step("Database: find owners by last name \"{lastName}\"")
     public List<Owner> findByLastName(String lastName) {
-        return queryOwners(SELECT_OWNERS + " WHERE last_name = ? ORDER BY id", lastName);
+        return query(SELECT_OWNERS + " WHERE last_name = ? ORDER BY id", this::toOwner, lastName);
     }
 
     /** Reads the owner rows whose last name starts with this text (letters only, no % or _). */
     @Step("Database: find owners whose last name starts with \"{prefix}\"")
     public List<Owner> findByLastNameStartingWith(String prefix) {
-        return queryOwners(SELECT_OWNERS + " WHERE last_name LIKE ? ORDER BY id", prefix + "%");
+        return query(SELECT_OWNERS + " WHERE last_name LIKE ? ORDER BY id", this::toOwner, prefix + "%");
     }
 
-    /** Runs a SELECT and turns every row of the answer into an Owner. */
-    private List<Owner> queryOwners(String sql, Object... parameters) {
+    /** The pet row holds only the number of its type; the JOIN fetches the name, e.g. "dog". */
+    @Step("Database: read the pets of owner {ownerId}")
+    public List<Pet> findPets(int ownerId) {
+        return query("SELECT pets.name, pets.birth_date, types.name AS type FROM pets"
+                        + " JOIN types ON types.id = pets.type_id WHERE pets.owner_id = ? ORDER BY pets.id",
+                row -> new Pet(row.getString("name"), row.getString("birth_date"), row.getString("type")),
+                ownerId);
+    }
+
+    @Step("Database: read the visits of pet {petId}")
+    public List<Visit> findVisitsOfPet(int petId) {
+        return query("SELECT visit_date, description FROM visits WHERE pet_id = ? ORDER BY id",
+                row -> new Visit(row.getString("visit_date"), row.getString("description")),
+                petId);
+    }
+
+    /** Says how to turn one row of the answer into an object. */
+    private interface RowReader<T> {
+        T read(ResultSet row) throws SQLException;
+    }
+
+    /** Runs a SELECT and turns every row of the answer into an object. */
+    private <T> List<T> query(String sql, RowReader<T> reader, Object... parameters) {
         try (Connection connection = DbConnection.open();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
@@ -49,11 +72,11 @@ public class OwnerDb {
             }
 
             try (ResultSet result = statement.executeQuery()) {
-                List<Owner> owners = new ArrayList<>();
+                List<T> rows = new ArrayList<>();
                 while (result.next()) {                       // moves to the next row; false when none are left
-                    owners.add(toOwner(result));
+                    rows.add(reader.read(result));
                 }
-                return owners;
+                return rows;
             }
         } catch (SQLException e) {
             throw new IllegalStateException("The SQL failed: " + sql, e);
